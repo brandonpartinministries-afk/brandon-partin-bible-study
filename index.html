@@ -248,6 +248,10 @@ body.light .toast{background:#172033;color:#fff}
         <input id="newsLoc" placeholder="Location (optional)"><input id="newsLink" placeholder="Link, https://... (optional)">
         <label style="display:flex;align-items:center;gap:8px"><input id="newsPin" type="checkbox" style="width:auto">Pin to the top</label>
         <button type="button" class="primary" data-action="newsPublish">Post</button></div></div>
+      <div class="card"><h2>🖼️ Logo</h2><p class="muted">Pick any picture, check the preview, then save. It changes the logo at the top and on the Home screen.</p><div class="stack">
+        <input id="logoFile" type="file" accept="image/*">
+        <img id="logoPreview" alt="Logo preview" style="max-width:100%;max-height:240px;object-fit:contain;margin:auto;border-radius:12px">
+        <button type="button" class="primary" id="logoSave">Save logo</button><button type="button" class="secondary" id="logoReset">Use original logo</button></div></div>
       <div class="card"><h2>⚙️ Site settings</h2><p class="muted">These show up for everyone once the setup file has been run in Supabase.</p><div class="stack">
         <label class="muted">Prayer request email</label><input id="setEmail" type="email" placeholder="name@example.com">
         <label class="muted">YouTube channel link</label><input id="setChannel" placeholder="https://www.youtube.com/@yourchannel">
@@ -1021,11 +1025,30 @@ function feastRender(){
 $("feastDow").innerHTML=["S","M","T","W","T","F","S"].map(x=>'<div class="fdow">'+x+'</div>').join("");
 $("feastLegend").innerHTML=FEASTS.map(F=>'<span class="pill" style="margin:3px;background:'+F.c+';color:#fff">'+escapeHtml(F.name.split(" (")[0])+'</span>').join("");
 feastRender();feastDetailShow();
-const SET_DEF={prayerEmail:"brandonpartinministries@gmail.com",youtubeChannel:"",liveUrl:"",tabLayout:"",donateUrl:"",donateLabel:"Give now",giveNotes:"",admin_processor:"",admin_bankName:"",admin_payoutUrl:""};
+const SET_DEF={prayerEmail:"brandonpartinministries@gmail.com",youtubeChannel:"",liveUrl:"",tabLayout:"",donateUrl:"",donateLabel:"Give now",giveNotes:"",admin_processor:"",admin_bankName:"",admin_payoutUrl:"",siteLogo:""};
 let SETTINGS=Object.assign({},SET_DEF),SERMONS=[];
 const safeUrl=u=>{u=String(u||"").trim();return /^https?:\/\//i.test(u)?u:""};
 const ytId=u=>{const m=String(u).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:null};
+function applyLogo(){
+  const own=/^data:image\//.test(SETTINGS.siteLogo)?SETTINGS.siteLogo:"",src=own||LOGO_URI;
+  ["brandLogo","heroLogo","logoPreview"].forEach(id=>{const el=$(id);if(el&&(id!=="logoPreview"||!logoPick))el.src=src});
+  $("brandLogo").style.objectFit=own?"contain":"";
+}
+let logoPick="";
+function logoRead(file){
+  if(!file)return;const u=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    const g=c.getContext("2d");g.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const d=g.getImageData(0,0,c.width,c.height).data;let clear=false;for(let i=3;i<d.length;i+=4)if(d[i]<250){clear=true;break}
+    logoPick=clear?c.toDataURL("image/png"):c.toDataURL("image/jpeg",.85);$("logoPreview").src=logoPick};
+  img.onerror=()=>{URL.revokeObjectURL(u);toast("That file could not be opened as a picture")};
+  img.src=u;
+}
+$("logoFile").addEventListener("change",e=>logoRead(e.target.files[0]));
+$("logoSave").addEventListener("click",async()=>{if(!logoPick){toast("Choose a picture first");return}const v=logoPick;logoPick="";$("logoFile").value="";await saveSettings({siteLogo:v})});
+$("logoReset").addEventListener("click",async()=>{logoPick="";$("logoFile").value="";await saveSettings({siteLogo:""})});
 function applySettings(){
+  applyLogo();
   const S=SETTINGS;$("prayerTo").textContent=S.prayerEmail;
   $("giveBtn").textContent="💝 "+(S.donateLabel||"Give now");
   $("giveNotes").textContent=S.giveNotes||"";$("giveNotes").hidden=!S.giveNotes;
@@ -2069,7 +2092,7 @@ $("prayer").value=localStorage.getItem("bpm_prayer")||"";
 $("notes").value=localStorage.getItem("bpm_notes")||"";
 $("reminders").checked=localStorage.getItem("bpm_reminders")==="1";
 $("reminders").addEventListener("change",e=>{localStorage.setItem("bpm_reminders",e.target.checked?"1":"0");toast(e.target.checked?"Reminder enabled":"Reminder disabled")});
-$("brandLogo").src=LOGO_URI;$("heroLogo").src=LOGO_URI;
+applyLogo();
 loadLessons();renderLessons();loadDevotionals();renderDevotionals();renderFavorites();renderDevotional();sacredInit();
 updateAdminUI();
 if(supabaseClient){supabaseClient.auth.onAuthStateChange(()=>setTimeout(async()=>{await checkAdmin();if(isAdmin)await loadCloudContent();else await loadCloudContent();},0));checkAdmin().then(loadCloudContent).catch(()=>{});}

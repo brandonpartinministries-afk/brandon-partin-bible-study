@@ -63,7 +63,7 @@ body.light .toast{background:#172033;color:#fff}
 <script src="./supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-.xmasPage{position:relative;width:100%;max-width:520px;margin:12px auto;aspect-ratio:852/1184;background:url(christmas-prayer.jpg) center/100% 100% no-repeat;container-type:inline-size;border-radius:6px;box-shadow:0 10px 30px #0006}
+.xmasPage{position:relative;width:100%;max-width:520px;margin:12px auto;aspect-ratio:852/1184;background-position:center;background-size:100% 100%;background-repeat:no-repeat;container-type:inline-size;border-radius:6px;box-shadow:0 10px 30px #0006}
 .xmasText{position:absolute;left:10%;right:10%;top:63%;bottom:10.5%;display:flex;flex-direction:column;justify-content:center;text-align:center;font-family:Georgia,"Times New Roman",serif;color:#4a2a1a}
 .xmasText .v{font-style:italic;font-size:2.55cqw;line-height:1.4;margin:0 0 2.2cqw;color:#7a1f1f}
 .xmasText .p{font-size:2.85cqw;line-height:1.5;margin:0}
@@ -149,13 +149,7 @@ body.light .toast{background:#172033;color:#fff}
     <textarea id="prayer" placeholder="Write your prayer..."></textarea><br><br>
     <button type="button" class="primary" data-action="savePrayer">Save prayer</button> <span id="prayerStatus" class="muted"></span>
   </div>
-  <div class="card"><span class="pill">🎄 Christmas</span><h2>Christmas Morning Prayer</h2>
-    <div class="xmasPage"><div class="xmasText">
-      <p class="v">“For unto you is born this day in the city of David a Saviour, which is Christ the Lord.” — Luke 2:11</p>
-      <p class="p" id="xmasPrayerText">Heavenly Father, thank You for the gift of Your Son, born in Bethlehem to bring light into our darkness. Fill this morning with Your joy and peace. Bind our families together in love, and remember all who are lonely, grieving or in need. Help us receive Christ anew and share Your goodness with everyone we meet. May every day give glory to You. In Jesus' name, Amen.</p>
-    </div></div>
-    <button type="button" class="primary" data-action="xmasPrayerAdd">Add to my prayer</button> <button type="button" class="secondary" data-action="xmasPrayerImage">Save as image</button>
-  </div>
+  <div id="xmasCards"></div>
   <div class="card"><span class="pill">📝 Personal notes</span><h2>Notes</h2>
     <textarea id="notes" placeholder="Write notes from your study..."></textarea><br><br>
     <button type="button" class="primary" data-action="saveNotes">Save notes</button> <span id="notesStatus" class="muted"></span>
@@ -575,8 +569,8 @@ function handleTap(e){
   case"openStudies":showScreen("studies");break;
   case"openJournal":showScreen("journal");break;
   case"savePrayer":save("prayer","prayer","prayerStatus");break;
-  case"xmasPrayerAdd":{const t=$("xmasPrayerText").textContent,box=$("prayer");box.value=(box.value?box.value.replace(/\s+$/,"")+"\n\n":"")+"Christmas Morning Prayer\n"+t;$("prayerStatus").textContent="Added. Tap Save prayer to keep it.";toast("Added to your prayer");break}
-  case"xmasPrayerImage":xmasPrayerImage();break;
+  case"xmasPrayerAdd":{const x=XMAS[+action.dataset.i],box=$("prayer");box.value=(box.value?box.value.replace(/\s+$/,"")+"\n\n":"")+x.title+"\n"+x.prayer;$("prayerStatus").textContent="Added. Tap Save prayer to keep it.";toast("Added to your prayer");$("prayer").scrollIntoView({behavior:"smooth",block:"center"});break}
+  case"xmasPrayerImage":xmasPrayerImage(+action.dataset.i);break;
   case"saveNotes":save("notes","notes","notesStatus");break;
   case"clearData":clearData();break;
   case"notifyTest":notifyTest();break;
@@ -792,26 +786,43 @@ function strongsClear(){$("strongsQ").value="";$("strongsResults").innerHTML="";
 $("strongsQ")?.addEventListener("input",()=>{clearTimeout(window.__sq);window.__sq=setTimeout(strongsSearch,250)});
 $("strongsQ")?.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();strongsSearch();}});
 $("strongsLang")?.addEventListener("change",strongsSearch);
-/* ---- Christmas Morning Prayer image ---- */
-function xmasPrayerImage(){
-  const img=new Image();
+/* ---- Christmas prayer cards ---- */
+const XMAS=[
+{title:"Christmas Morning Prayer",img:"christmas-prayer.jpg",ref:"Luke 2:11",verse:"For unto you is born this day in the city of David a Saviour, which is Christ the Lord.",prayer:"Heavenly Father, thank You for the gift of Your Son, born in Bethlehem to bring light into our darkness. Fill this morning with Your joy and peace. Bind our families together in love, and remember all who are lonely, grieving or in need. Help us receive Christ anew and share Your goodness with everyone we meet. May every day give glory to You. In Jesus' name, Amen."},
+{title:"Christmas Midday Prayer",img:"christmas-prayer-midday.jpg",ref:"Luke 2:10",verse:"Fear not: for, behold, I bring you good tidings of great joy, which shall be to all people.",prayer:"Father, in the joy of this Christmas day, we thank You for the good news that has come to all people. Thank You for food, for family, and for the gift of Your Son. Make us generous with what we have received, and help us remember those who are hurting. May Christ be the center of our celebration. Amen."},
+{title:"Christmas Evening Prayer",img:"christmas-prayer-evening.jpg",ref:"John 1:5",verse:"And the light shineth in darkness; and the darkness comprehended it not.",prayer:"Lord Jesus, Light of the world, thank You for shining in our darkness. As this Christmas day draws to a close, we remember Your grace and truth. Thank You for the gifts, the laughter and the love we shared. Let the light of Christmas stay with us in the days ahead. In Your holy name, Amen."},
+{title:"Christmas Bedtime Prayer",img:"christmas-prayer-bedtime.jpg",ref:"Numbers 6:24, 26",verse:"The LORD bless thee, and keep thee: The LORD lift up his countenance upon thee, and give thee peace.",prayer:"Gracious Father, thank You for this Christmas day and for every blessing in it. Forgive what we left undone, and receive our thanks for the gift of Jesus. Bless and keep those we love. Give us deep rest tonight and a heart that carries Christmas into every day to come. In Jesus' name, Amen."},
+{title:"Christmas Eve Morning Prayer",img:"christmas-prayer-eve-morning.jpg",ref:"Isaiah 9:6",verse:"For unto us a child is born, unto us a son is given.",prayer:"Lord God, as we wake on the eve of Christmas, we thank You that the promised Savior is near. Quiet our hurried hearts and make room for Him today. Guide our preparing, our baking and our traveling, and let every kindness be a gift to You. Prepare us to welcome Jesus with joy. In His name we pray, Amen."},
+{title:"Christmas Eve Midday Prayer",img:"christmas-prayer-eve-midday.jpg",ref:"Luke 1:46-47",verse:"My soul doth magnify the Lord, and my spirit hath rejoiced in God my Saviour.",prayer:"Father, in the midst of this busy day, we pause to praise You. Thank You for Mary's faith and for Your faithfulness to every promise. Give us patience with those around us, strength for the tasks ahead, and hearts that still wonder at what You are about to do. Keep our eyes on Christ. In Jesus' name, Amen."},
+{title:"Christmas Eve Evening Prayer",img:"christmas-prayer-eve-evening.jpg",ref:"Matthew 1:23",verse:"Behold, a virgin shall be with child, and shall bring forth a son, and they shall call his name Emmanuel, which being interpreted is, God with us.",prayer:"Lord Jesus, as night falls on Christmas Eve, we remember the long road to Bethlehem and the humble manger. Thank You for coming near, God with us. Gather our families around Your Word and Your peace, and comfort anyone who is alone tonight. Let the light of Your coming fill our home. Amen."},
+{title:"Christmas Eve Bedtime Prayer",img:"christmas-prayer-eve-bedtime.jpg",ref:"Psalm 4:8",verse:"I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety.",prayer:"Heavenly Father, we lay this day down before You. Thank You for the love of family and the promise of tomorrow. Forgive our failings, calm our hearts, and let us sleep in Your peace as we await the celebration of Your Son's birth. Watch over our loved ones through the night. In Jesus' name, Amen."}
+];
+function renderXmas(){
+  const box=$("xmasCards");if(!box)return;
+  box.innerHTML='<div class="card"><span class="pill">🎄 Christmas</span><h2>Christmas prayers</h2><p class="muted">Prayers for Christmas Day and Christmas Eve. Scroll to find the one for this time of day.</p></div>'+
+  XMAS.map((x,i)=>'<div class="card"><div class="xmasPage" style="background-image:url('+x.img+')"><div class="xmasText"><p class="v">“'+escapeHtml(x.verse)+'” — '+escapeHtml(x.ref)+'</p><p class="p">'+escapeHtml(x.prayer)+'</p></div></div>'+
+  '<div style="text-align:center"><button type="button" class="primary" data-action="xmasPrayerAdd" data-i="'+i+'">Add to my prayer</button> <button type="button" class="secondary" data-action="xmasPrayerImage" data-i="'+i+'">Save as image</button></div></div>').join("");
+}
+function xmasPrayerImage(i){
+  const X=XMAS[i],img=new Image();
   img.onload=()=>{
     const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement("canvas");c.width=W;c.height=H;
     const x=c.getContext("2d");x.drawImage(img,0,0,W,H);
     const u=W/100,fam='Georgia,"Times New Roman",serif',maxW=W*0.80;
     const wrap=(t,f)=>{x.font=f;const out=[];let line="";for(const w of t.split(" ")){const n=line?line+" "+w:w;if(x.measureText(n).width>maxW&&line){out.push(line);line=w}else line=n}if(line)out.push(line);return out};
-    const v=document.querySelector(".xmasText .v").textContent,p=$("xmasPrayerText").textContent;
+    const v="\u201C"+X.verse+"\u201D \u2014 "+X.ref,p=X.prayer;
     const vf="italic "+(u*2.55)+"px "+fam,pf=(u*2.85)+"px "+fam;
     const vl=wrap(v,vf),pl=wrap(p,pf),vh=u*2.55*1.4,ph=u*2.85*1.5,gap=u*2.2;
     const total=vl.length*vh+gap+pl.length*ph,top=H*0.63,box=H*(1-0.105)-top;
     let y=top+(box-total)/2;x.textAlign="center";x.textBaseline="top";
     x.font=vf;x.fillStyle="#7a1f1f";for(const l of vl){x.fillText(l,W/2,y);y+=vh}
     y+=gap;x.font=pf;x.fillStyle="#4a2a1a";for(const l of pl){x.fillText(l,W/2,y);y+=ph}
-    c.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Christmas-Morning-Prayer.png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Image saved")},"image/png");
+    c.toBlob(b=>{if(!b)return;const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=X.title.replace(/ /g,"-")+".png";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("Image saved")},"image/png");
   };
-  img.onerror=()=>toast("Could not load christmas-prayer.jpg");
-  img.src="christmas-prayer.jpg";
+  img.onerror=()=>toast("Could not load "+X.img);
+  img.src=X.img;
 }
+renderXmas();
 document.addEventListener("click",handleTap);
 document.addEventListener("touchend",handleTap,{passive:true});
 $("search")?.addEventListener("input",search);
